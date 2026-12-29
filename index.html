@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#10131b">
+  <meta name="description" content="A different way to measure time: 12 Tor, 100 Tan, 100 Tik.">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <title>Tik Clock</title>
+  <style>
+    :root {
+      --accent: #63e6be;
+      --accent-soft: rgba(99, 230, 190, .16);
+      --bg: #10131b;
+      --face: #171c27;
+      --text: #f4f7fb;
+      --muted: #9ba6b8;
+      --tan: #f4f7fb;
+      --tik: #70b7ff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 22px 14px 30px;
+      display: flex; justify-content: center; align-items: center;
+      background: radial-gradient(circle at 50% 15%, #20293a 0, var(--bg) 55%);
+      color: var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .app { width: min(100%, 460px); text-align: center; }
+    h1 { margin: 0; font-size: 27px; letter-spacing: 3px; font-weight: 700; }
+    .subtitle { color: var(--muted); margin: 5px 0 22px; font-size: 12px; letter-spacing: 1.5px; }
+    .clock-wrap {
+      width: min(84vw, 360px); aspect-ratio: 1; margin: 0 auto 22px;
+      padding: 10px; border-radius: 50%;
+      background: linear-gradient(145deg, var(--accent), #273344 72%);
+      box-shadow: 0 0 32px var(--accent-soft), 0 18px 45px #0008;
+    }
+    .clock {
+      position: relative; width: 100%; height: 100%; border-radius: 50%;
+      background: radial-gradient(circle at 50% 45%, #202938, var(--face) 68%);
+      border: 2px solid #ffffff18; overflow: hidden;
+    }
+    .tick {
+      position: absolute; left: 50%; top: 50%; width: 1.5px; height: 7px;
+      background: #9aa8bb88; border-radius: 3px; transform-origin: 50% 0;
+    }
+    .tick.major { width: 2.5px; height: 13px; background: #e8eef8; }
+    .number {
+      position: absolute; transform: translate(-50%, -50%);
+      font-size: clamp(13px, 4vw, 18px); font-weight: 600; color: #eef3fa;
+      width: 25px; line-height: 25px;
+    }
+    .hand {
+      position: absolute; left: 50%; bottom: 50%; transform-origin: 50% 100%;
+      border-radius: 10px; z-index: 4;
+    }
+    .hand.tor {
+      width: 5px; height: 27%; background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+    .hand.tan {
+      width: 4px; height: 35%; background: var(--tan);
+      box-shadow: 0 0 7px #fff8;
+    }
+    .hand.tik {
+      width: 2px; height: 41%; background: var(--tik);
+      box-shadow: 0 0 8px var(--tik);
+    }
+    .center-dot {
+      position: absolute; z-index: 6; left: 50%; top: 50%;
+      width: 13px; height: 13px; transform: translate(-50%, -50%);
+      border-radius: 50%; background: #fff; border: 3px solid var(--accent);
+      box-shadow: 0 0 10px #000;
+    }
+    .digital {
+      font-variant-numeric: tabular-nums; font-size: clamp(30px, 9vw, 42px);
+      font-weight: 650; letter-spacing: 2px; margin: 3px 0 2px;
+    }
+    .labels { color: var(--muted); font-size: 11px; letter-spacing: 2px; margin-bottom: 8px; }
+    .date { color: var(--muted); font-size: 13px; margin-bottom: 22px; }
+    .themes-title { color: var(--muted); font-size: 11px; letter-spacing: 2px; margin-bottom: 11px; }
+    .themes { display: flex; justify-content: center; flex-wrap: wrap; gap: 9px; }
+    .theme {
+      border: 1px solid #ffffff28; background: #202735; color: var(--text);
+      border-radius: 22px; padding: 9px 13px; font-size: 12px; cursor: pointer;
+    }
+    .theme.active { border-color: var(--accent); background: var(--accent-soft); }
+    .install-btn { margin-top: 20px; border: 1px solid var(--accent); background: var(--accent-soft); color: var(--text); border-radius: 22px; padding: 11px 18px; font-size: 13px; font-weight: 600; cursor: pointer; }
+    .install-btn:disabled { opacity: .55; cursor: default; }
+    .legend { display: flex; justify-content: center; gap: 17px; margin-top: 20px; color: var(--muted); font-size: 11px; }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+    .tor-dot { background: var(--accent); } .tan-dot { background: var(--tan); } .tik-dot { background: var(--tik); }
+    @media (max-height: 720px) {
+      body { align-items: flex-start; }
+      .clock-wrap { width: min(72vw, 290px); }
+      .subtitle { margin-bottom: 13px; }
+      .date { margin-bottom: 14px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <h1>TIK CLOCK</h1>
+    <div class="subtitle">A DIFFERENT WAY TO MEASURE TIME</div>
+
+    <div class="clock-wrap">
+      <div class="clock" id="clock">
+        <div id="ticks"></div>
+        <div id="numbers"></div>
+        <div class="hand tor" id="torHand"></div>
+        <div class="hand tan" id="tanHand"></div>
+        <div class="hand tik" id="tikHand"></div>
+        <div class="center-dot"></div>
+      </div>
+    </div>
+
+    <div class="digital" id="digital">00 : 00 : 00</div>
+    <div class="labels">TOR &nbsp; : &nbsp; TAN &nbsp; : &nbsp; TIK</div>
+    <div class="date" id="date"></div>
+
+    <div class="themes-title">CHOOSE COLOUR</div>
+    <div class="themes">
+      <button class="theme active" data-theme="mint">Mint</button>
+      <button class="theme" data-theme="blue">Blue</button>
+      <button class="theme" data-theme="purple">Purple</button>
+      <button class="theme" data-theme="gold">Gold</button>
+      <button class="theme" data-theme="rose">Rose</button>
+    </div>
+
+    <button class="install-btn" id="installButton" hidden>Install Tik Clock</button>
+
+    <div class="legend">
+      <span><i class="dot tor-dot"></i>Tor</span>
+      <span><i class="dot tan-dot"></i>Tan</span>
+      <span><i class="dot tik-dot"></i>Tik</span>
+    </div>
+  </main>
+
+  <script>
+    // Time system: 12 Tor/day, 100 Tan/Tor, 100 Tik/Tan.
+    const ticksBox = document.getElementById("ticks");
+    const numbersBox = document.getElementById("numbers");
+    const torHand = document.getElementById("torHand");
+    const tanHand = document.getElementById("tanHand");
+    const tikHand = document.getElementById("tikHand");
+    const digital = document.getElementById("digital");
+    const dateBox = document.getElementById("date");
+
+    // Build 100 dial marks. Zero is at the top; angles increase clockwise.
+    for (let i = 0; i < 100; i++) {
+      const mark = document.createElement("div");
+      mark.className = "tick" + (i % 5 === 0 ? " major" : "");
+      mark.style.transform = `rotate(${i * 3.6}deg) translateY(-${i % 5 === 0 ? 8 : 9}px)`;
+      ticksBox.appendChild(mark);
+    }
+
+    // Place 0 through 11 around the dial.
+    for (let i = 0; i < 12; i++) {
+      const number = document.createElement("div");
+      number.className = "number";
+      number.textContent = i;
+      const angle = (i * 30) * Math.PI / 180;
+      const radius = 39;
+      number.style.left = `${50 + Math.sin(angle) * radius}%`;
+      number.style.top = `${50 - Math.cos(angle) * radius}%`;
+      numbersBox.appendChild(number);
+    }
+
+    function pad(value) {
+      return String(value).padStart(2, "0");
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const elapsedSeconds =
+        now.getHours() * 3600 +
+        now.getMinutes() * 60 +
+        now.getSeconds() +
+        now.getMilliseconds() / 1000;
+
+      // There are 120,000 Tik in one 24-hour Earth day.
+      const totalTik = elapsedSeconds * (120000 / 86400);
+      const tor = Math.floor(totalTik / 10000) % 12;
+      const tan = Math.floor(totalTik / 100) % 100;
+      const tik = Math.floor(totalTik) % 100;
+
+      // Smooth hand positions; positive CSS rotation is clockwise.
+      const torPosition = (totalTik / 120000) * 360;
+      const tanPosition = ((totalTik % 10000) / 10000) * 360;
+      const tikPosition = ((totalTik % 100) / 100) * 360;
+
+      torHand.style.transform = `translateX(-50%) rotate(${torPosition}deg)`;
+      tanHand.style.transform = `translateX(-50%) rotate(${tanPosition}deg)`;
+      tikHand.style.transform = `translateX(-50%) rotate(${tikPosition}deg)`;
+
+      digital.textContent = `${pad(tor)} : ${pad(tan)} : ${pad(tik)}`;
+      dateBox.textContent = now.toLocaleDateString(undefined, {
+        weekday: "long", day: "numeric", month: "long", year: "numeric"
+      });
+      requestAnimationFrame(updateClock);
+    }
+
+    const themes = {
+      mint:   ["#63e6be", "rgba(99,230,190,.16)"],
+      blue:   ["#66aaff", "rgba(102,170,255,.17)"],
+      purple: ["#b58cff", "rgba(181,140,255,.17)"],
+      gold:   ["#f5c451", "rgba(245,196,81,.17)"],
+      rose:   ["#ff82a8", "rgba(255,130,168,.17)"]
+    };
+
+    document.querySelectorAll(".theme").forEach(button => {
+      button.addEventListener("click", () => {
+        const selected = themes[button.dataset.theme];
+        document.documentElement.style.setProperty("--accent", selected[0]);
+        document.documentElement.style.setProperty("--accent-soft", selected[1]);
+        document.querySelectorAll(".theme").forEach(item => item.classList.remove("active"));
+        button.classList.add("active");
+      });
+    });
+
+    updateClock();
+
+    // PWA: cache the clock so it can open offline after first successful load.
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      window.addEventListener("load", () => {
+        navigator.serviceWorker.register("./sw.js").catch(error => {
+          console.log("Service worker registration failed:", error);
+        });
+      });
+    }
+
+    let installPrompt = null;
+    const installButton = document.getElementById("installButton");
+
+    window.addEventListener("beforeinstallprompt", event => {
+      event.preventDefault();
+      installPrompt = event;
+      installButton.hidden = false;
+    });
+
+    installButton.addEventListener("click", async () => {
+      if (!installPrompt) return;
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt = null;
+      installButton.hidden = true;
+    });
+
+    window.addEventListener("appinstalled", () => {
+      installButton.hidden = true;
+      installButton.textContent = "Tik Clock installed";
+      installButton.disabled = true;
+    });
+  </script>
+</body>
+</html>
